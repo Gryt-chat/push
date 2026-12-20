@@ -20,7 +20,7 @@ export interface Config {
     pushesPerMinutePerDevice: number;
     pushesPerMinutePerIp: number;
   };
-  /** A capability nobody has pushed to for this long is forgotten. */
+  /** A capability nobody has pushed to for this long is forgotten. 0 never forgets. */
   idleDays: number;
 }
 
@@ -92,4 +92,11 @@ export function loadConfig(env: Env = process.env): Config {
     },
     idleDays: int(env, "IDLE_DAYS", 120),
   };
+}
+
+const DAY = 24 * 60 * 60_000;
+
+/** Devices last used before this are pruned. IDLE_DAYS=0 means never, where a cutoff of now would forget all of them. */
+export function idleCutoff(now: number, idleDays: number): number {
+  return idleDays === 0 ? Number.MIN_SAFE_INTEGER : now - idleDays * DAY;
 }
