@@ -2,12 +2,11 @@ import { createServer } from "node:http";
 
 import { ApnsSender } from "./apns.ts";
 import { createHandler, type Senders } from "./app.ts";
-import { loadConfig } from "./config.ts";
+import { idleCutoff, loadConfig } from "./config.ts";
 import { Store } from "./db.ts";
 import { FcmSender } from "./fcm.ts";
 import { createMetricsHandler } from "./metrics.ts";
 
-const DAY = 24 * 60 * 60_000;
 const log = {
   info: (...args: unknown[]) => console.log(new Date().toISOString(), ...args),
   warn: (...args: unknown[]) => console.warn(new Date().toISOString(), ...args),
@@ -28,7 +27,7 @@ const { handle, prune } = createHandler(config, store, senders, log);
 
 function housekeeping(): void {
   prune();
-  const dropped = store.pruneIdle(Date.now() - config.idleDays * DAY);
+  const dropped = store.pruneIdle(idleCutoff(Date.now(), config.idleDays));
   if (dropped > 0) log.info(`forgot ${dropped} idle devices`);
 }
 housekeeping();
